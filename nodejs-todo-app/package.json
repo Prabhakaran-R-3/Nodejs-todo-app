@@ -1,0 +1,50 @@
+{
+  "name": "nodejs-todo-app",
+  "version": "1.0.0",
+  "description": "A production-ready REST API for managing todos.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "jest",
+    "lint": "eslint .",
+    "docker:build": "docker build -t prabhakaranr3/nodejs-todo-app .",
+    "docker:run": "docker run -p 3000:3000 prabhakaranr3/nodejs-todo-app"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "body-parser": "^1.19.0",
+    "dotenv": "^8.2.0",
+    "winston": "^3.10.0",
+    "pino": "^8.21.0",
+    "aws-sdk": "^2.1481.0",
+    "uuid": "^9.0.0",
+    "config": "^3.3.9",
+    "prom-client": "^14.1.1"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^6.3.3",
+    "eslint": "^7.14.0",
+    "nodemon": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prabhakaran-R-3/Nodejs-todo-app.git"
+  },
+  "keywords": [
+    "nodejs",
+    "rest",
+    "api",
+    "todos",
+    "docker",
+    "kubernetes",
+    "prometheus",
+    "cloudwatch",
+    "aws"
+  ]
+}

@@ -1,0 +1,97 @@
+pipeline {
+    agent any
+
+    environment {
+        REGISTRY = "prabhakaranr3"
+        IMAGE = "${REGISTRY}/nodejs-todo-app:${GIT_COMMIT}"
+        KUBECONFIG_CREDENTIALS = credentials('kubeconfig')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build & Unit Tests') {
+            steps {
+                sh 'npm ci'
+                sh 'npm test'
+            }
+        }
+
+        stage('Static Analysis') {
+            steps {
+                sh 'npx eslint src/'
+            }
+        }
+
+        stage('Dependency Scan') {
+            steps {
+                sh 'npm audit --audit-level=high'
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                script {
+                    sh """
+                        docker build -t $IMAGE .
+                    """
+                }
+            }
+        }
+
+        stage('Image Scan') {
+            steps {
+                sh 'trivy image --exit-code 1 --severity HIGH,CRITICAL $IMAGE'
+            }
+        }
+
+        stage('Generate SBOM') {
+            steps {
+                sh 'syft $IMAGE -o cyclonedx-json > sbom.json'
+                archiveArtifacts artifacts: 'sbom.json', fingerprint: true
+            }
+        }
+
+        stage('Push Image') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'docker-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    sh "echo $DOCKER_PASS | docker login $REGISTRY -u $DOCKER_USER --password-stdin"
+                    sh "docker push $IMAGE"
+                }
+            }
+        }
+
+        stage('OWASP ZAP Baseline Scan') {
+            steps {
+                sh 'docker run --rm -v $(pwd):/zap/wrk -t owasp/zap2docker-stable zap-baseline.py -t http://dev-endpoint-url -r zap-report.html'
+                archiveArtifacts artifacts: 'zap-report.html', fingerprint: true
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                withCredentials([file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG')]) {
+                    sh '''
+                        export KUBECONFIG=$KUBECONFIG
+                        helm upgrade --install nodejs-todo-app ./charts \
+                          --namespace default \
+                          --set image.repository=$REGISTRY/nodejs-todo-app \
+                          --set image.tag=$GIT_COMMIT \
+                          --set env[0].name=GIT_SHA \
+                          --set env[0].value=$GIT_COMMIT
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            cleanWs()
+        }
+    }
+}

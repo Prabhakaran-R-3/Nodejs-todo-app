@@ -1,0 +1,60 @@
+replicaCount: 2
+
+image:
+  repository: prabhakaranr3/nodejs-todo-app
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  name: todo-irsa-sa
+  roleArn: arn:aws:iam::123456789012:role/My-irsa-role
+
+service:
+  type: ClusterIP
+  port: 3000
+  targetPort: 3000
+
+resources:
+  requests:
+    cpu: "200m"
+    memory: "256Mi"
+  limits:
+    cpu: "500m"
+    memory: "512Mi"
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 2000
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+      - NET_RAW
+  readOnlyRootFilesystem: true
+
+livenessProbe:
+  path: /healthz
+  port: 3000
+  initialDelaySeconds: 10
+  periodSeconds: 10
+
+readinessProbe:
+  path: /healthz
+  port: 3000
+  initialDelaySeconds: 5
+  periodSeconds: 10
+
+env:
+  - name: GIT_SHA
+    value: "dev"
+
+ingress:
+  enabled: true
+  name: nodejs-todo-ingress
+  certificateArn: "arn:aws:acm:us-east-1:123456789012:certificate/my-cert-id"
+
+app:
+  name: nodejs-todo-app

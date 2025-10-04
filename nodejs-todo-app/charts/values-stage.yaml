@@ -1,0 +1,6 @@
+replicaCount: 2
+image:
+  tag: "stage-<git-sha>"
+env:
+  - name: GIT_SHA
+    value: "<git-sha>"

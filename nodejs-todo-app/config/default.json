@@ -1,0 +1,23 @@
+{
+  "port": 3000,
+  "database": {
+    "type": "dynamodb",
+    "region": "us-east-1",
+    "tableName": "Todos"
+  },
+  "logging": {
+    "level": "info",
+    "format": "json"
+  },
+  "metrics": {
+    "enabled": true,
+    "endpoint": "/metrics"
+  },
+  "api": {
+    "healthCheck": "/health",
+    "todos": {
+      "create": "/todos",
+      "list": "/todos"
+    }
+  }
+}

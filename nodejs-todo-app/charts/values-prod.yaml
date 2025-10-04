@@ -1,0 +1,6 @@
+replicaCount: 4
+image:
+  tag: "prod-<git-sha>"
+env:
+  - name: GIT_SHA
+    value: "<git-sha>"
